@@ -21,6 +21,6 @@
     <string name="backend_auto_hint">Shizuku first, then Root fallback</string>
     <string name="backend_shizuku_hint">Shizuku must be running and authorized</string>
     <string name="backend_root_hint">Root permission required</string>
-    <string name="backend_none_hint">Neither Shizuku nor Root is available</string>
+    <string name="backend_none_hint">Neither Shizuku nor Root is available. Authorize in Shizuku or your Root manager, then reopen this app.</string>
     <string name="backend_shizuku_unavailable">Shizuku unavailable; choose Auto or Root</string>
 </resources>

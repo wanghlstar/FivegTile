@@ -19,3 +19,16 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Keep the AIDL surface used by RootService and Shizuku user services.
+-keep class moe.xzr.fivegtile.IFivegController { *; }
+-keep class moe.xzr.fivegtile.IFivegController$Stub { *; }
+-keep class moe.xzr.fivegtile.IFivegController$Stub$Proxy { *; }
+-keep class moe.xzr.fivegtile.service.** { *; }
+
+# Hidden framework APIs are provided by the device at runtime.
+-keep class android.os.ServiceManager { *; }
+-keep class com.android.internal.telephony.ITelephony { *; }
+-dontwarn android.os.ServiceManager
+-dontwarn com.android.internal.telephony.**
+-keepattributes Signature,InnerClasses,EnclosingMethod

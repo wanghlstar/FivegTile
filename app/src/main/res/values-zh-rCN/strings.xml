@@ -21,6 +21,6 @@
     <string name="backend_auto_hint">优先 Shizuku，失败后回退 Root</string>
     <string name="backend_shizuku_hint">需要 Shizuku 运行并授权</string>
     <string name="backend_root_hint">需要 Root 权限</string>
-    <string name="backend_none_hint">Shizuku 与 Root 都不可用</string>
+    <string name="backend_none_hint">Shizuku 与 Root 都不可用。请先在 Shizuku 或 Root 管理器授权，再重新打开本页。</string>
     <string name="backend_shizuku_unavailable">Shizuku 不可用，请选择自动或 Root</string>
 </resources>
