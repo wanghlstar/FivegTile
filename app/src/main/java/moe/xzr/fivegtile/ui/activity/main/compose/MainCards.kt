@@ -21,16 +21,20 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import moe.xzr.fivegtile.R
+import moe.xzr.fivegtile.repository.BackendPreference
+import moe.xzr.fivegtile.repository.ControllerRepository
 import moe.xzr.fivegtile.ui.activity.main.MainViewModel
 
 @Composable
@@ -103,6 +107,74 @@ internal fun HintCard(compatibilityState: MainViewModel.CompatibilityState) {
             Text(text = stringResource(id = R.string.hint_not_compatible))
         }
     }
+}
+
+@Composable
+internal fun BackendCard(
+    backend: ControllerRepository.Backend,
+    preference: BackendPreference,
+    onSelect: (BackendPreference) -> Unit,
+) {
+    CommonCard(title = stringResource(id = R.string.backend_title)) {
+        Column {
+            Text(
+                text = stringResource(
+                    R.string.backend_current,
+                    backendName(backend),
+                ),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Row(modifier = Modifier.padding(top = 6.dp)) {
+                BackendPreference.values().forEach { item ->
+                    TextButton(onClick = { onSelect(item) }) {
+                        Text(
+                            text = preferenceName(item),
+                            fontWeight = if (preference == item) FontWeight.Bold
+                            else FontWeight.Normal,
+                        )
+                    }
+                }
+            }
+            Text(
+                text = when {
+                    preference == BackendPreference.SHIZUKU &&
+                        backend == ControllerRepository.Backend.NONE ->
+                        stringResource(id = R.string.backend_shizuku_unavailable)
+
+                    preference == BackendPreference.ROOT &&
+                        backend == ControllerRepository.Backend.NONE ->
+                        stringResource(id = R.string.backend_root_hint)
+
+                    preference == BackendPreference.AUTO &&
+                        backend == ControllerRepository.Backend.NONE ->
+                        stringResource(id = R.string.backend_none_hint)
+
+                    preference == BackendPreference.SHIZUKU ->
+                        stringResource(id = R.string.backend_shizuku_hint)
+
+                    preference == BackendPreference.ROOT ->
+                        stringResource(id = R.string.backend_root_hint)
+
+                    else -> stringResource(id = R.string.backend_auto_hint)
+                },
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
+    }
+}
+
+@Composable
+private fun backendName(backend: ControllerRepository.Backend): String = when (backend) {
+    ControllerRepository.Backend.SHIZUKU -> stringResource(id = R.string.backend_shizuku)
+    ControllerRepository.Backend.ROOT -> stringResource(id = R.string.backend_root)
+    ControllerRepository.Backend.NONE -> stringResource(id = R.string.backend_none)
+}
+
+@Composable
+private fun preferenceName(preference: BackendPreference): String = when (preference) {
+    BackendPreference.AUTO -> stringResource(id = R.string.backend_auto)
+    BackendPreference.SHIZUKU -> stringResource(id = R.string.backend_shizuku)
+    BackendPreference.ROOT -> stringResource(id = R.string.backend_root)
 }
 
 @Composable

@@ -12,4 +12,15 @@
     <string name="fiveg">5G</string>
     <string name="hint_no_shizuku">需要 Shizuku 或 Root 权限才能正常工作 :(</string>
     <string name="hint_not_compatible">很遗憾，应用目前与您所使用的系统不兼容。请考虑在本应用的 Github 仓库中打开一个 issue 并提供足够的信息 :)</string>
+    <string name="backend_title">运行模式</string>
+    <string name="backend_current">当前：%1$s</string>
+    <string name="backend_auto">自动</string>
+    <string name="backend_shizuku">Shizuku</string>
+    <string name="backend_root">Root</string>
+    <string name="backend_none">未连接</string>
+    <string name="backend_auto_hint">优先 Shizuku，失败后回退 Root</string>
+    <string name="backend_shizuku_hint">需要 Shizuku 运行并授权</string>
+    <string name="backend_root_hint">需要 Root 权限</string>
+    <string name="backend_none_hint">Shizuku 与 Root 都不可用</string>
+    <string name="backend_shizuku_unavailable">Shizuku 不可用，请选择自动或 Root</string>
 </resources>

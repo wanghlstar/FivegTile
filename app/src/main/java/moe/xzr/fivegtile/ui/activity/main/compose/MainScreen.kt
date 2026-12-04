@@ -21,12 +21,17 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import moe.xzr.fivegtile.R
+import moe.xzr.fivegtile.repository.BackendPreference
+import moe.xzr.fivegtile.repository.ControllerRepository
 import moe.xzr.fivegtile.ui.activity.main.MainViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(
     state: MainViewModel.CompatibilityState,
+    backend: ControllerRepository.Backend,
+    preference: BackendPreference,
+    onPreferenceSelected: (BackendPreference) -> Unit,
 ) {
     Scaffold(
         topBar = { TopBar() },
@@ -37,6 +42,11 @@ fun MainScreen(
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
             ) {
+                BackendCard(
+                    backend = backend,
+                    preference = preference,
+                    onSelect = onPreferenceSelected,
+                )
                 CompatibilityHint(compatibilityState = state)
                 HintCard(compatibilityState = state)
                 AboutCard()

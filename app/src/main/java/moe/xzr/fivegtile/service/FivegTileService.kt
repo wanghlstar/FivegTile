@@ -9,6 +9,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import moe.xzr.fivegtile.IFivegController
+import moe.xzr.fivegtile.repository.BackendSettings
 import moe.xzr.fivegtile.repository.ControllerRepository
 import moe.xzr.fivegtile.util.TelephonyUtils
 
@@ -23,7 +24,11 @@ class FivegTileService : TileService() {
     override fun onClick() {
         super.onClick()
         scope.launch {
-            val controller = ControllerRepository.acquire(this@FivegTileService, false)
+            val controller = ControllerRepository.acquire(
+                this@FivegTileService,
+                false,
+                BackendSettings.get(this@FivegTileService),
+            )
             if (controller == null) {
                 markUnavailable()
                 return@launch
@@ -50,7 +55,11 @@ class FivegTileService : TileService() {
 
     private fun refreshState() {
         scope.launch {
-            val controller = ControllerRepository.acquire(this@FivegTileService, false)
+            val controller = ControllerRepository.acquire(
+                this@FivegTileService,
+                false,
+                BackendSettings.get(this@FivegTileService),
+            )
             if (controller == null) {
                 markUnavailable()
                 return@launch

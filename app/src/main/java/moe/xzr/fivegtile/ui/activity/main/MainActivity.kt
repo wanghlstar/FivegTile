@@ -18,11 +18,13 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             FivegTileTheme {
-                val state by viewModel.checkCompatibility.collectAsState(
-                    initial = MainViewModel.CompatibilityState.PENDING,
+                val uiState by viewModel.uiState.collectAsState()
+                MainScreen(
+                    state = uiState.compatibility,
+                    backend = uiState.backend,
+                    preference = uiState.preference,
+                    onPreferenceSelected = viewModel::setPreference,
                 )
-
-                MainScreen(state = state)
             }
         }
     }

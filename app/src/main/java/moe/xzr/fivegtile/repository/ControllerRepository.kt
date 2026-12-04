@@ -16,33 +16,52 @@ object ControllerRepository {
     private var controller: IFivegController? = null
     private var backend = Backend.NONE
 
-    suspend fun acquire(context: Context, requestShizukuPermission: Boolean): IFivegController? =
-        mutex.withLock {
-            controller?.takeIf { isAlive(it) }?.let { return@withLock it }
+    suspend fun acquire(
+        context: Context,
+        requestShizukuPermission: Boolean,
+        preference: BackendPreference = BackendSettings.get(context),
+    ): IFivegController? = mutex.withLock {
+        controller?.takeIf { isAlive(it) && isAllowed(preference, backend) }?.let {
+            return@withLock it
+        }
+        releaseController()
 
+        if (preference != BackendPreference.ROOT) {
             ShizukuServiceRepository.acquire(context, requestShizukuPermission)?.let {
                 controller = it
                 backend = Backend.SHIZUKU
                 return@withLock it
             }
+        }
+        if (preference != BackendPreference.SHIZUKU) {
             RootControllerRepository.acquire(context)?.let {
                 controller = it
                 backend = Backend.ROOT
                 return@withLock it
             }
-
-            controller = null
-            backend = Backend.NONE
-            null
         }
+
+        null
+    }
 
     fun backend(): Backend = backend
 
     fun release() {
-        controller = null
-        backend = Backend.NONE
+        releaseController()
         RootControllerRepository.release()
     }
+
+    private fun releaseController() {
+        controller = null
+        backend = Backend.NONE
+    }
+
+    private fun isAllowed(preference: BackendPreference, backend: Backend): Boolean =
+        when (preference) {
+            BackendPreference.AUTO -> backend == Backend.SHIZUKU || backend == Backend.ROOT
+            BackendPreference.SHIZUKU -> backend == Backend.SHIZUKU
+            BackendPreference.ROOT -> backend == Backend.ROOT
+        }
 
     private fun isAlive(controller: IFivegController): Boolean =
         runCatching { controller.asBinder().pingBinder() }.getOrDefault(false)

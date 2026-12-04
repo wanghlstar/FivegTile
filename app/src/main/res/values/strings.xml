@@ -12,4 +12,15 @@
     <string name="fiveg">5G</string>
     <string name="hint_no_shizuku">Shizuku or Root permission is needed for this app to work properly :(</string>
     <string name="hint_not_compatible">Sorry but this app is not compatible with your system. Consider to open an issue in the Github repository with enough information :)</string>
+    <string name="backend_title">Backend</string>
+    <string name="backend_current">Current: %1$s</string>
+    <string name="backend_auto">Auto</string>
+    <string name="backend_shizuku">Shizuku</string>
+    <string name="backend_root">Root</string>
+    <string name="backend_none">Not connected</string>
+    <string name="backend_auto_hint">Shizuku first, then Root fallback</string>
+    <string name="backend_shizuku_hint">Shizuku must be running and authorized</string>
+    <string name="backend_root_hint">Root permission required</string>
+    <string name="backend_none_hint">Neither Shizuku nor Root is available</string>
+    <string name="backend_shizuku_unavailable">Shizuku unavailable; choose Auto or Root</string>
 </resources>
