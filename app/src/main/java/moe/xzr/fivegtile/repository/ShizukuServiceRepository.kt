@@ -5,88 +5,112 @@ import android.content.Context
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.os.IBinder
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import moe.xzr.fivegtile.BuildConfig
 import moe.xzr.fivegtile.IFivegController
 import moe.xzr.fivegtile.R
 import moe.xzr.fivegtile.service.ShizukuControllerService
 import rikka.shizuku.Shizuku
-import kotlin.coroutines.Continuation
 import kotlin.coroutines.resume
-import kotlin.coroutines.suspendCoroutine
 
 object ShizukuServiceRepository {
+    private const val PERMISSION_REQUEST_ID = 8
+    private const val DEFAULT_TIMEOUT_MILLIS = 5_000L
 
-    var userService: IFivegController? = null
-        private set
+    private val mutex = Mutex()
+    private var userService: IFivegController? = null
 
-    private const val SHIZUKU_PERMISSION_REQUEST_ID = 8
-
-    suspend fun isSupported(context: Context) = suspendCoroutine<Boolean> {
-        when {
-            !Shizuku.pingBinder() -> it.resume(false)
-            Shizuku.isPreV11() -> it.resume(false)
-
-            Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED -> it.resumeWithServiceBinding(context)
-            Shizuku.shouldShowRequestPermissionRationale() -> it.resume(false)
-
-            else -> {
-                val listener = object : Shizuku.OnRequestPermissionResultListener {
-                    override fun onRequestPermissionResult(requestCode: Int, grantResult: Int) {
-                        if (requestCode != SHIZUKU_PERMISSION_REQUEST_ID) return
-
-                        when (grantResult == PackageManager.PERMISSION_GRANTED) {
-                            true -> it.resumeWithServiceBinding(context)
-
-                            else -> it.resume(false)
-                        }
-
-                        Shizuku.removeRequestPermissionResultListener(this)
-                    }
-                }
-
-                Shizuku.addRequestPermissionResultListener(listener)
-                Shizuku.requestPermission(SHIZUKU_PERMISSION_REQUEST_ID)
-            }
-        }
+    suspend fun acquire(
+        context: Context,
+        requestPermission: Boolean,
+        timeoutMillis: Long = DEFAULT_TIMEOUT_MILLIS,
+    ): IFivegController? = mutex.withLock {
+        if (!isBinderAlive()) return@withLock null
+        if (!ensurePermission(requestPermission, timeoutMillis)) return@withLock null
+        userService?.takeIf { isAlive(it) }?.let { return@withLock it }
+        bind(context.applicationContext, timeoutMillis)
     }
 
-    private fun Continuation<Boolean>.resumeWithServiceBinding(context: Context) {
-        if (userService != null) {
-            resume(true)
-            return
+    private fun isBinderAlive(): Boolean = runCatching {
+        Shizuku.pingBinder() && !Shizuku.isPreV11()
+    }.getOrDefault(false)
+
+    private suspend fun ensurePermission(requestPermission: Boolean, timeoutMillis: Long): Boolean {
+        if (runCatching {
+                Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+            }.getOrDefault(false)
+        ) {
+            return true
+        }
+        if (!requestPermission) return false
+        if (runCatching { Shizuku.shouldShowRequestPermissionRationale() }.getOrDefault(false)) {
+            return false
         }
 
-        var resumed = false
-        object : ServiceConnection {
-            override fun onServiceConnected(componentName: ComponentName?, binder: IBinder?) {
-                if (binder == null || !binder.pingBinder()) {
-                    if (resumed.not()) {
-                        resume(false)
-                        resumed = true
+        return withTimeoutOrNull(timeoutMillis) {
+            suspendCancellableCoroutine<Boolean> { continuation ->
+                val listener = object : Shizuku.OnRequestPermissionResultListener {
+                    override fun onRequestPermissionResult(requestCode: Int, grantResult: Int) {
+                        if (requestCode != PERMISSION_REQUEST_ID) return
+                        Shizuku.removeRequestPermissionResultListener(this)
+                        if (continuation.isActive) {
+                            continuation.resume(grantResult == PackageManager.PERMISSION_GRANTED)
+                        }
                     }
-                    return
                 }
-
-                userService = IFivegController.Stub.asInterface(binder)
-
-                if (resumed.not()) {
-                    resume(true)
-                    resumed = true
+                Shizuku.addRequestPermissionResultListener(listener)
+                continuation.invokeOnCancellation {
+                    Shizuku.removeRequestPermissionResultListener(listener)
+                }
+                try {
+                    Shizuku.requestPermission(PERMISSION_REQUEST_ID)
+                } catch (_: Throwable) {
+                    Shizuku.removeRequestPermissionResultListener(listener)
+                    if (continuation.isActive) continuation.resume(false)
                 }
             }
+        } ?: false
+    }
 
-            override fun onServiceDisconnected(componentName: ComponentName?) {
-                userService = null
+    private suspend fun bind(context: Context, timeoutMillis: Long): IFivegController? {
+        val args = buildServiceArgs(context)
+        return withTimeoutOrNull(timeoutMillis) {
+            suspendCancellableCoroutine<IFivegController?> { continuation ->
+                val connection = object : ServiceConnection {
+                    override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+                        val service = IFivegController.Stub.asInterface(binder)
+                        userService = service
+                        if (continuation.isActive) continuation.resume(service)
+                    }
+
+                    override fun onServiceDisconnected(name: ComponentName?) {
+                        userService = null
+                    }
+                }
+                continuation.invokeOnCancellation {
+                    runCatching { Shizuku.unbindUserService(args, connection, false) }
+                }
+                try {
+                    Shizuku.bindUserService(args, connection)
+                } catch (_: Throwable) {
+                    if (continuation.isActive) continuation.resume(null)
+                }
             }
-        }.also {
-            Shizuku.bindUserService(buildServiceArgs(context), it)
         }
     }
 
     private fun buildServiceArgs(context: Context) =
-        Shizuku.UserServiceArgs(ComponentName(context, ShizukuControllerService::class.java))
+        Shizuku.UserServiceArgs(
+            ComponentName(context, ShizukuControllerService::class.java),
+        )
             .processNameSuffix("service")
             .debuggable(BuildConfig.DEBUG)
             .version(BuildConfig.VERSION_CODE)
             .tag(context.getString(R.string.app_name))
+
+    private fun isAlive(controller: IFivegController): Boolean =
+        runCatching { controller.asBinder().pingBinder() }.getOrDefault(false)
 }
