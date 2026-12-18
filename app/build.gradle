@@ -3,6 +3,8 @@ plugins {
     id 'org.jetbrains.kotlin.android'
 }
 
+def releaseKeystore = System.getenv("FIVEG_TILE_KEYSTORE")
+
 android {
     namespace 'moe.xzr.fivegtile'
     compileSdk 33
@@ -11,17 +13,28 @@ android {
         applicationId "moe.xzr.fivegtile"
         minSdk 29
         targetSdk 33
-        versionCode 4
-        versionName "1.3"
+        versionCode 5
+        versionName "1.4"
 
         vectorDrawables {
             useSupportLibrary true
         }
     }
 
+    signingConfigs {
+        release {
+            if (releaseKeystore) {
+                storeFile file(releaseKeystore)
+                storePassword System.getenv("FIVEG_TILE_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("FIVEG_TILE_KEY_ALIAS")
+                keyPassword System.getenv("FIVEG_TILE_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            signingConfig signingConfigs.debug
+            signingConfig releaseKeystore ? signingConfigs.release : signingConfigs.debug
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'

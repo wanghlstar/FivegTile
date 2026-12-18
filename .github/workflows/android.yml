@@ -44,6 +44,26 @@ jobs:
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v3
 
+      - name: Prepare signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/fivegtile-release.jks"
+            echo "FIVEG_TILE_KEYSTORE=$RUNNER_TEMP/fivegtile-release.jks" >> "$GITHUB_ENV"
+            echo "FIVEG_TILE_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "FIVEG_TILE_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "FIVEG_TILE_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "::error::Signing secrets are required to publish a release tag."
+            exit 1
+          else
+            echo "::warning::Release signing secrets not configured; release APK falls back to the debug key."
+          fi
+
       - name: Build debug and release APKs
         run: |
           chmod +x gradlew
