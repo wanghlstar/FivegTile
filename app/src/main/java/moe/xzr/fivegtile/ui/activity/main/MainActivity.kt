@@ -24,6 +24,8 @@ class MainActivity : ComponentActivity() {
                     backend = uiState.backend,
                     preference = uiState.preference,
                     onPreferenceSelected = viewModel::setPreference,
+                    hideIcon = uiState.hideIcon,
+                    onHideIconChanged = viewModel::setHideIcon,
                 )
             }
         }

@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import moe.xzr.fivegtile.repository.AppIconSettings
 import moe.xzr.fivegtile.repository.BackendPreference
 import moe.xzr.fivegtile.repository.BackendSettings
 import moe.xzr.fivegtile.repository.ControllerRepository
@@ -20,17 +21,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val compatibility: CompatibilityState = CompatibilityState.PENDING,
         val backend: ControllerRepository.Backend = ControllerRepository.Backend.NONE,
         val preference: BackendPreference = BackendPreference.AUTO,
+        val hideIcon: Boolean = false,
     )
 
     private val _uiState = MutableStateFlow(
-        UiState(preference = BackendSettings.get(application)),
+        UiState(
+            preference = BackendSettings.get(application),
+            hideIcon = AppIconSettings.isHidden(application),
+        ),
     )
     val uiState: StateFlow<UiState> = _uiState
 
     private var refreshJob: Job? = null
 
     init {
+        AppIconSettings.apply(application, _uiState.value.hideIcon)
         refresh()
+    }
+
+    fun setHideIcon(hidden: Boolean) {
+        AppIconSettings.setHidden(getApplication(), hidden)
+        _uiState.value = _uiState.value.copy(hideIcon = hidden)
     }
 
     fun setPreference(preference: BackendPreference) {
@@ -41,11 +52,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun refresh(preference: BackendPreference = _uiState.value.preference) {
         refreshJob?.cancel()
+        val hideIcon = _uiState.value.hideIcon
         refreshJob = viewModelScope.launch {
             _uiState.value = UiState(
                 compatibility = CompatibilityState.PENDING,
                 backend = ControllerRepository.Backend.NONE,
                 preference = preference,
+                hideIcon = hideIcon,
             )
 
             val controller = ControllerRepository.acquire(
@@ -58,6 +71,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     compatibility = CompatibilityState.SHIZUKU_DENIED,
                     backend = ControllerRepository.Backend.NONE,
                     preference = preference,
+                    hideIcon = hideIcon,
                 )
                 return@launch
             }
@@ -74,6 +88,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 },
                 backend = ControllerRepository.backend(),
                 preference = preference,
+                hideIcon = hideIcon,
             )
         }
     }
