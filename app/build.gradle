@@ -11,8 +11,8 @@ android {
         applicationId "moe.xzr.fivegtile"
         minSdk 29
         targetSdk 33
-        versionCode 3
-        versionName "1.2"
+        versionCode 4
+        versionName "1.3"
 
         vectorDrawables {
             useSupportLibrary true
